@@ -1,131 +1,230 @@
 
 import { chromium } from 'playwright';
 
+// =====================================
+// CONFIGURATION
+// =====================================
+
 const URL = 'https://exam-portal.ru.ac.bd/';
 
-const EMAIL_OR_ROLL = "2610776112";
-const REGISTRATION = "2013614299";
-const ALERT_URL = "https://script.google.com/macros/s/AKfycbyPSp6VahV2Yj-RODCkgk9apQC5-z9oxUZbwSMgE_6XSOE7DCR-l_uTZPXBRNuVGbOR/exec";
-const ALERT_TOKEN = "pass1234word";
+const LOGIN_ROLL = process.env.LOGIN_ROLL;
+const LOGIN_REG = process.env.LOGIN_REG;
+
+const GAS_WEBHOOK_URL = process.env.GAS_WEBHOOK_URL;
+const GAS_SECRET = process.env.GAS_SECRET;
 
 const EXPECTED_TEXT =
-  'Total Credit : 0.00 Total Earn Credit : 0.00 CGPA : 0.0000';
+  'Total Credit : 0.00 Total Earn Credit : 0.00 CGPA : 0.00';
+
+// =====================================
+// TEXT NORMALIZATION
+// =====================================
 
 function normalize(text) {
-  return text.replace(/\s+/g, ' ').trim();
+  return text
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
+// =====================================
+// SEND RESULT TO GOOGLE APPS SCRIPT
+// =====================================
+
 async function sendResult(status, actualText, error = '') {
-  const response = await fetch(ALERT_URL, {
+  const response = await fetch(GAS_WEBHOOK_URL, {
     method: 'POST',
+
     headers: {
       'Content-Type': 'application/json'
     },
+
     body: JSON.stringify({
-      token: ALERT_TOKEN,
-      status,
-      actualText,
+      token: GAS_SECRET,
+      status: status,
+      actualText: actualText,
       expectedText: EXPECTED_TEXT,
-      error,
+      error: error,
       checkedAt: new Date().toISOString(),
       website: URL
     })
   });
 
-  if (!response.ok) {
-    throw new Error(`Email service error: ${response.status}`);
+  const result = await response.text();
+
+  if (!response.ok || result.startsWith('Unauthorized')) {
+    throw new Error(
+      `Google Apps Script error: ${response.status} ${result}`
+    );
   }
 
-  console.log('Alert service:', await response.text());
+  console.log('Alert service:', result);
 }
+
+// =====================================
+// MAIN FUNCTION
+// =====================================
 
 async function main() {
   let browser;
 
   try {
-    if (!EMAIL_OR_ROLL || !REGISTRATION ||
-        !ALERT_URL || !ALERT_TOKEN) {
-      throw new Error('Missing GitHub Secrets');
+    // Check configuration
+    const required = {
+      LOGIN_ROLL,
+      LOGIN_REG,
+      GAS_WEBHOOK_URL,
+      GAS_SECRET
+    };
+
+    const missing = Object.entries(required)
+      .filter(([, value]) => !value)
+      .map(([key]) => key);
+
+    if (missing.length) {
+      throw new Error(
+        `Missing GitHub Secrets: ${missing.join(', ')}`
+      );
     }
 
+    // Start Chromium
     browser = await chromium.launch({
       headless: true
     });
 
     const page = await browser.newPage();
 
+    page.setDefaultTimeout(30000);
+
+    // =================================
+    // OPEN WEBSITE
+    // =================================
+
+    console.log('Opening website...');
+
     await page.goto(URL, {
-      waitUntil: 'networkidle',
+      waitUntil: 'domcontentloaded',
       timeout: 60000
     });
 
+    // =================================
+    // LOGIN
+    // =================================
 
+    console.log('Entering login credentials...');
 
-    
-// Login
-await page.locator(
-  'xpath=//*[@id="email"]'
-).fill(EMAIL_OR_ROLL);
+    await page.locator(
+      'xpath=//*[@id="email"]'
+    ).fill(LOGIN_ROLL);
 
-await page.locator(
-  'xpath=/html/body/app-root/app-login/div/div/div/div[1]/div/div/div/div[2]/form/div[2]/div/input'
-).fill(REGISTRATION);
+    await page.locator(
+      'xpath=/html/body/app-root/app-login/div/div/div/div[1]/div/div/div/div[2]/form/div[2]/div/input'
+    ).fill(LOGIN_REG);
 
-// Submit login
-await page.locator(
-  'xpath=/html/body/app-root/app-login/div/div/div/div[1]/div/div/div/div[2]/form/div[3]/button'
-).click();
+    await page.locator(
+      'xpath=/html/body/app-root/app-login/div/div/div/div[1]/div/div/div/div[2]/form/div[3]/button'
+    ).click();
 
-// Navigate menu
-await page.locator(
-  'xpath=//*[@id="side-menu"]/li[3]/a'
-).click();
+    console.log('Login submitted.');
 
-// Open tab
-await page.locator(
-  'xpath=//*[@id="ngb-nav-1"]'
-).click();
+    // =================================
+    // NAVIGATION
+    // =================================
 
-// Extract text
-const panel = page.locator(
-  'xpath=//*[@id="ngb-nav-1-panel"]'
-);
+    const menu = page.locator(
+      'xpath=//*[@id="side-menu"]/li[3]/a'
+    );
 
-await panel.waitFor({
-  state: 'visible',
-  timeout: 30000
-});
+    await menu.waitFor({
+      state: 'visible',
+      timeout: 30000
+    });
 
-const actualText = await panel.innerText();
+    await menu.click();
 
-console.log('Website text:', actualText);
+    console.log('Menu opened.');
 
+    const tab = page.locator(
+      'xpath=//*[@id="ngb-nav-1"]'
+    );
+
+    await tab.waitFor({
+      state: 'visible',
+      timeout: 30000
+    });
+
+    await tab.click();
+
+    console.log('Tab opened.');
+
+    // =================================
+    // EXTRACT WEBSITE TEXT
+    // =================================
+
+    const panel = page.locator(
+      'xpath=//*[@id="ngb-nav-1-panel"]'
+    );
+
+    await panel.waitFor({
+      state: 'visible',
+      timeout: 30000
+    });
+
+    const actualText = await panel.innerText();
+
+    console.log('-----------------------------');
+    console.log('ACTUAL WEBSITE TEXT:');
+    console.log(actualText);
+    console.log('-----------------------------');
+
+    // =================================
+    // COMPARE TEXT
+    // =================================
 
     const matched =
       normalize(actualText) === normalize(EXPECTED_TEXT);
 
+    console.log('Expected:', EXPECTED_TEXT);
     console.log('Matched:', matched);
+
+    // =================================
+    // SEND RESULT
+    // =================================
 
     await sendResult(
       matched ? 'MATCH' : 'MISMATCH',
       actualText
     );
 
-  } catch (error) {
-    console.error(error);
+    console.log('Monitoring completed.');
 
-    await sendResult(
-      'ERROR',
-      '',
-      String(error)
-    );
+  } catch (error) {
+
+    console.error('MONITOR ERROR:', error);
+
+    // Send error notification
+    if (GAS_WEBHOOK_URL && GAS_SECRET) {
+      try {
+        await sendResult(
+          'ERROR',
+          '',
+          String(error)
+        );
+      } catch (notificationError) {
+        console.error(
+          'Could not send error notification:',
+          notificationError
+        );
+      }
+    }
 
     process.exitCode = 1;
 
   } finally {
+
     if (browser) {
       await browser.close();
     }
+
   }
 }
 
