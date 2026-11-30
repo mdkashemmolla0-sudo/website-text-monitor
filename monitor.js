@@ -59,39 +59,47 @@ async function main() {
       timeout: 60000
     });
 
-    // Login
-    await page.locator('//*[@id="email"]').fill(EMAIL_OR_ROLL);
 
-    await page.locator(
-      '/html/body/app-root/app-login/div/div/div/div[1]/div/div/div/div[2]/form/div[2]/div/input'
-    ).fill(REGISTRATION);
 
-    await page.locator(
-      '/html/body/app-root/app-login/div/div/div/div[1]/div/div/div/div[2]/form/div[3]/button'
-    ).click();
+    
+// Login
+await page.locator(
+  'xpath=//*[@id="email"]'
+).fill(EMAIL_OR_ROLL);
 
-    // Navigate to required page
-    await page.locator(
-      '//*[@id="side-menu"]/li[3]/a'
-    ).click();
+await page.locator(
+  'xpath=/html/body/app-root/app-login/div/div/div/div[1]/div/div/div/div[2]/form/div[2]/div/input'
+).fill(REGISTRATION);
 
-    await page.locator(
-      '//*[@id="ngb-nav-1"]'
-    ).click();
+// Submit login
+await page.locator(
+  'xpath=/html/body/app-root/app-login/div/div/div/div[1]/div/div/div/div[2]/form/div[3]/button'
+).click();
 
-    // Extract text
-    const panel = page.locator(
-      '//*[@id="ngb-nav-1-panel"]'
-    );
+// Navigate menu
+await page.locator(
+  'xpath=//*[@id="side-menu"]/li[3]/a'
+).click();
 
-    await panel.waitFor({
-      state: 'visible',
-      timeout: 30000
-    });
+// Open tab
+await page.locator(
+  'xpath=//*[@id="ngb-nav-1"]'
+).click();
 
-    const actualText = await panel.innerText();
+// Extract text
+const panel = page.locator(
+  'xpath=//*[@id="ngb-nav-1-panel"]'
+);
 
-    console.log('Website text:', actualText);
+await panel.waitFor({
+  state: 'visible',
+  timeout: 30000
+});
+
+const actualText = await panel.innerText();
+
+console.log('Website text:', actualText);
+
 
     const matched =
       normalize(actualText) === normalize(EXPECTED_TEXT);
