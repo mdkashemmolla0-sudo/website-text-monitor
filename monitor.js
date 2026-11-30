@@ -5,7 +5,7 @@ const URL = 'https://exam-portal.ru.ac.bd/';
 
 const EMAIL_OR_ROLL = "2610776112";
 const REGISTRATION = "2013614299";
-const ALERT_URL = "https://script.google.com/macros/s/AKfycbxknsgvNxLTXRIJ4XheqbBzZk29WI1iZpb_S9k-LsRTSxk1cJ4pJGJWvns8PsBl9Nlf/exec";
+const ALERT_URL = "https://script.google.com/macros/s/AKfycbyPSp6VahV2Yj-RODCkgk9apQC5-z9oxUZbwSMgE_6XSOE7DCR-l_uTZPXBRNuVGbOR/exec";
 const ALERT_TOKEN = "pass1234word";
 
 const EXPECTED_TEXT =
