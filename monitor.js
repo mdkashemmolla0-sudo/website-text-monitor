@@ -14,7 +14,7 @@ const GAS_WEBHOOK_URL = process.env.GAS_WEBHOOK_URL;
 const GAS_SECRET = process.env.GAS_SECRET;
 
 const EXPECTED_TEXT =
-  'Total Credit : 0.00 Total Earn Credit : 0.00 CGPA : 0.0000';
+  'Total Credit : 0.00 Total Earn Credit : 0.00 CGPA : 0.00';
 
 // =====================================
 // TEXT NORMALIZATION
