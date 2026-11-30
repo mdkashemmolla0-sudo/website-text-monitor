@@ -1,7 +1,7 @@
 
 import { chromium } from 'playwright';
 
-const URL = 'https://example.com/';
+const URL = 'https://exam-portal.ru.ac.bd/';
 
 const EMAIL_OR_ROLL = process.env.LOGIN_ROLL;
 const REGISTRATION = process.env.LOGIN_REG;
