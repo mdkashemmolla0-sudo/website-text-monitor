@@ -1,43 +1,37 @@
-
 name: Website Text Monitor
 
 on:
-  # Run automatically every 5 minutes
   schedule:
-    - cron: '2/5 * * * *'
-
-  # Allow manual execution
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: website-text-monitor
+  cancel-in-progress: false
+
 jobs:
   monitor:
     runs-on: ubuntu-latest
-
     timeout-minutes: 10
 
     steps:
-      # Download repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Install Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      # Install Playwright
       - name: Install dependencies
         run: npm install
 
-      # Install Chromium
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      # Execute monitor
       - name: Run website monitor
         run: npm start
         env:
